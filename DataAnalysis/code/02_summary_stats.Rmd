@@ -136,13 +136,16 @@ stats_gt <- function(g, dec_ms = 2, dec_mm = 2, count = FALSE) {
 hyp.labels <- c("h1" = "RT Hypothesis 1", "h2" = "RT Hypothesis 2",
                 "h3" = "RT Hypothesis 3", "h4" = "RT Hypothesis 4")
 
-# shared figure aesthetics (sizes/alphas)
-fig <- list(dpi = 600, pt.dot = 1.4, alpha.fill = 0.30, alpha.dot = 0.45)
-col.rule <- "#333333"   # panel border
+# shared figure aesthetics (sizes/alphas); fs scales every text size, as the
+# figures are saved 10 in wide but printed at text width
+fig <- list(dpi = 600, pt.dot = 1.4, alpha.fill = 0.30, alpha.dot = 0.45,
+            lw.range = 0.6, fs = 1.4)
+col.rule <- "#333333"   # axis lines
 
-# viridis purple/teal for the control / data comparison, matching the
-# figures in 03_preregistered_analyses.Rmd
-col.map <- setNames(viridis(2, begin = 0.125, end = 0.625), c("control", "data"))
+# navy (cividis) / vermillion (Okabe-Ito) for the control / data comparison,
+# matching the figures in 03_preregistered_analyses.Rmd
+col.map <- setNames(c(viridis(1, begin = 0.08, option = "cividis"), "#D55E00"),
+                    c("control", "data"))
 
 # the names the paper gives the two arms, used in every table and figure
 arm.labels <- c("control" = "Control group", "data" = "Data group")
@@ -152,28 +155,33 @@ theme_md <- function() {
   theme_minimal() +
   theme(
     legend.position    = "bottom",
-    legend.background  = element_rect(fill = "#f6f6f6", color = "#e6e6e6",
-                                      linewidth = 0.2),
-    legend.text  = element_text(size = 9, color = "#666666"),
-    legend.title = element_text(size = 9, color = "#666666", face = "bold"),
+    legend.background  = element_blank(),
+    legend.text  = element_text(size = 9 * fig$fs, color = "black"),
+    legend.title = element_text(size = 9 * fig$fs, color = "black", face = "bold"),
 
-    axis.text.x  = element_text(size = 9),
-    axis.text.y  = element_text(size = 9),
-    axis.title.x = element_text(size = 10, margin = margin(t = 6)),
-    axis.title.y = element_text(size = 10, margin = margin(r = 6)),
+    axis.text.x  = element_text(size = 9 * fig$fs, color = "black"),
+    axis.text.y  = element_text(size = 9 * fig$fs, color = "black"),
+    axis.title.x = element_text(size = 10 * fig$fs, margin = margin(t = 6)),
+    axis.title.y = element_text(size = 10 * fig$fs, margin = margin(r = 6)),
 
-    panel.grid.major = element_line(color = "#e6e6e6", linewidth = 0.3),
-    panel.grid.minor = element_blank(),
-    panel.border     = element_rect(linewidth = 0.4, color = col.rule, fill = NA),
+    # open axes: axis lines and ticks, no grid and no panel border
+    panel.grid        = element_blank(),
+    panel.border      = element_blank(),
+    axis.line         = element_line(linewidth = 0.4, color = col.rule),
+    axis.ticks        = element_line(linewidth = 0.4, color = col.rule),
+    axis.ticks.length = unit(3, "pt"),
 
-    strip.text       = element_text(size = 10, face = "bold", color = col.rule),
-    strip.background = element_rect(fill = "#f0f0f0", color = col.rule,
-                                    linewidth = 0.4),
+    # panel labels: plain text starting at the y-axis; the row labels of a
+    # facet grid stay centered on their rows
+    strip.text       = element_text(size = 10 * fig$fs, color = col.rule,
+                                    hjust = 0, margin = margin(b = 6)),
+    strip.text.y     = element_text(hjust = 0.5, margin = margin(l = 6)),
+    strip.background = element_blank(),
 
-    plot.title          = element_text(size = 11, face = "bold",
+    plot.title          = element_text(size = 11 * fig$fs, face = "bold",
                                        margin = margin(b = 6)),
     plot.title.position = "plot",
-    plot.tag            = element_text(size = 11, face = "bold"),
+    plot.tag            = element_text(size = 11 * fig$fs, face = "bold"),
     plot.margin         = margin(l = 5, r = 5, t = 5, b = 5)
   )
 }
@@ -360,6 +368,96 @@ clean_slate()
 
 ```
 
+The figure below shows the three modeling-approach items (__§__) by treatment condition. As in the joint visualization of Secondary hypotheses 4-6 in `03_preregistered_analyses.Rmd`, each panel shows a box plot for each condition — the median and the quartiles, with whiskers extending to the most extreme observation within 1.5 interquartile ranges of the quartiles and any observation beyond them drawn individually — and, beside it, the group mean with its 95% confidence interval. The figure is descriptive; no test is reported.
+
+```{r "team-level: approach figure", fig.height = 4.6, fig.width = 10}
+
+var.labels <- c(
+  "lit_search" = "Literature search intensity",
+  "mltp_reg"   = "Multiple models considered",
+  "smpl_anal"  = "Chose the simplest analysis"
+)
+
+appr.long <- df.proc %>%
+  select(tid, group, lit_search, mltp_reg, smpl_anal) %>%
+  pivot_longer(c(lit_search, mltp_reg, smpl_anal),
+               names_to = "var", values_to = "val") %>%
+  mutate(var = recode(factor(var, levels = names(var.labels)), !!!var.labels),
+         xg  = as.numeric(group)) %>%
+  filter(!is.na(val)) %>%
+
+  # observations beyond the whiskers, flagged here and drawn as a layer of
+  # their own, so that they get a legend entry
+  group_by(var, group) %>%
+  mutate(outl = val < quantile(val, 0.25) - 1.5 * IQR(val) |
+                val > quantile(val, 0.75) + 1.5 * IQR(val)) %>%
+  ungroup()
+
+# group means with their 95% t-intervals
+means <- appr.long %>%
+  group_by(var, group) %>%
+  summarise(m = mean(val), s = sd(val), n = n(), xg = first(xg),
+            .groups = "drop") %>%
+  mutate(ci.lb = m - qt(0.975, n - 1) * s / sqrt(n),
+         ci.ub = m + qt(0.975, n - 1) * s / sqrt(n))
+
+# the box plot sits left of the group's tick and the mean with its interval
+# right of it; observations beyond the whiskers are hollow, which
+# distinguishes them from the solid mean markers
+plot <-
+  ggplot() +
+  geom_boxplot(data = appr.long,
+               aes(x = xg - 0.15, y = val, group = group,
+                   fill = group, color = group, linetype = "box"),
+               width = 0.26, alpha = 0.25, linewidth = 0.5,
+               staplewidth = 0.5, outlier.shape = NA) +
+  geom_point(data = appr.long %>% filter(outl),
+             aes(x = xg - 0.15, y = val, color = group, shape = "outl"),
+             fill = "white", size = 2, stroke = 0.7) +
+  geom_linerange(data = means,
+                 aes(x = xg + 0.15, ymin = ci.lb, ymax = ci.ub, color = group),
+                 linewidth = fig$lw.range) +
+  geom_point(data = means,
+             aes(x = xg + 0.15, y = m, color = group, shape = "mean"),
+             size = 2.6) +
+
+  # the y-axis is repeated in every panel, as in the joint visualization of
+  # Secondary hypotheses 4-6
+  facet_wrap(~ var, nrow = 1, axes = "all") +
+  scale_color_manual(values = col.map, guide = "none") +
+  scale_fill_manual(values  = col.map, guide = "none") +
+
+  # one neutral key for the box (the conditions are named on the x-axis), and
+  # one each for the mean and the observations beyond the whiskers
+  scale_linetype_manual(values = c("box" = "solid"),
+                        labels = "Box = IQR, line = median",
+                        name   = NULL) +
+  scale_shape_manual(values = c("mean" = 16, "outl" = 21),
+                     limits = c("mean", "outl"),
+                     labels = c("Mean ± 95% CI", "Outlier (> 1.5 × IQR)"),
+                     name   = NULL) +
+  guides(linetype = guide_legend(order = 1,
+                                 override.aes = list(color = col.rule,
+                                                     fill  = "#666666")),
+         shape    = guide_legend(order = 2,
+                                 override.aes = list(color = col.rule,
+                                                     size  = 2.6))) +
+  scale_x_continuous(breaks = c(1, 2), labels = unname(arm.labels),
+                     limits = c(0.45, 2.55)) +
+  scale_y_continuous(breaks = 0:10, limits = c(0, 10)) +
+
+  labs(x = NULL, y = NULL) +
+  theme_md() +
+  theme(legend.box      = "horizontal",
+        panel.spacing.x = unit(14, "pt"))
+
+print(plot)
+save_fig(plot, "figure_C1", width = 10, height = 4.6)
+
+clean_slate()
+
+```
+
 
 
 <!-- ======================================================================= -->
@@ -401,6 +499,67 @@ df.blfs %>%
   group_by(hyp) %>%
   gt(rowname_col = "var") %>%
   stats_gt(dec_ms = 2, dec_mm = 2)
+
+clean_slate()
+
+```
+
+The table below reports the direction of the within-team belief change by hypothesis and treatment condition: the share of teams whose posterior is above, below, or equal to their prior. It includes the teams that reported both beliefs; the single-member team without a prior (see below) is therefore not counted.
+
+```{r "beliefs: updating"}
+
+# direction of the within-team change, by hypothesis and treatment condition
+df.blfs %>%
+
+  # one row per (RT × hypothesis), columns blf.s1 / blf.s2
+  pivot_wider(
+    id_cols      = c(tid, hyp),
+    names_from   = stage,
+    values_from  = belief,
+    names_prefix = "blf."
+  ) %>%
+  filter(!is.na(blf.s1), !is.na(blf.s2)) %>%
+  left_join(df.proc %>% select(tid, group), by = "tid") %>%
+  mutate(grp = ifelse(group == "data", "dt", "ct")) %>%
+
+  group_by(hyp, grp) %>%
+  summarise(n    = n(),
+            up   = mean(blf.s2 >  blf.s1),
+            down = mean(blf.s2 <  blf.s1),
+            same = mean(blf.s2 == blf.s1),
+            .groups = "drop") %>%
+
+  pivot_wider(id_cols     = hyp,
+              names_from  = grp,
+              values_from = c(n, up, down, same),
+              names_glue  = "{grp}_{.value}") %>%
+
+  mutate(hyp = recode(factor(hyp, levels = names(hyp.labels)), !!!hyp.labels)) %>%
+  arrange(hyp) %>%
+  select(hyp, starts_with("ct_"), starts_with("dt_")) %>%
+
+  gt(rowname_col = "hyp") %>%
+  tab_spanner(label = arm.labels[["control"]], columns = starts_with("ct_")) %>%
+  tab_spanner(label = arm.labels[["data"]],    columns = starts_with("dt_")) %>%
+
+  cols_label(
+    ct_n = math("n"), ct_up = "Up", ct_down = "Down", ct_same = "Same",
+    dt_n = math("n"), dt_up = "Up", dt_down = "Down", dt_same = "Same"
+  ) %>%
+  fmt_number(columns = c(ct_n, dt_n), decimals = 0) %>%
+  fmt_percent(columns = c(ct_up, ct_down, ct_same,
+                          dt_up, dt_down, dt_same), decimals = 1) %>%
+
+  cols_align(align = "center", columns = everything()) %>%
+  cols_align(align = "left",   columns = stub()) %>%
+  cols_width(stub() ~ pct(20),
+             c(ct_n, ct_up, ct_down, ct_same,
+               dt_n, dt_up, dt_down, dt_same) ~ pct(10)) %>%
+  gt_pct100() %>%
+
+  tab_source_note(html(
+    "<b>Note:</b> Share of research teams whose posterior belief (Survey #2) is above (<i>Up</i>), below (<i>Down</i>), or equal to (<i>Same</i>) their prior belief (Survey #1), among the teams that reported both."
+  ))
 
 clean_slate()
 
@@ -448,7 +607,10 @@ plot <-
     aes(x = x0 - 0.3, xend = x0 + 0.3, y = m, yend = m, color = group),
     linewidth = 0.9, inherit.aes = FALSE
   ) +
-  facet_grid(group ~ hyp,
+  # the x-axis is repeated in every panel (the open panels have no border to
+  # close them), with its labels on the bottom row only; the y-axis is drawn
+  # for the first column only
+  facet_grid(group ~ hyp, axes = "all_x", axis.labels = "margins",
              labeller = labeller(hyp = hyp.labels, group = arm.labels)) +
 
   scale_color_manual(values = col.map, guide = "none") +
@@ -461,7 +623,7 @@ plot <-
   theme_md()
 
 print(plot)
-save_fig(plot, "figure_A1", width = 10, height = 5.5)
+save_fig(plot, "figure_C2", width = 10, height = 5.5)
 
 clean_slate()
 

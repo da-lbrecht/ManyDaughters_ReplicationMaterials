@@ -350,15 +350,20 @@ coef_map_rtchars <- c(
 
 # --- figure helpers -------------------------------------------------------- #
 
-# shared figure aesthetics (sizes/alphas) and neutral colors
+# shared figure aesthetics (sizes/alphas) and neutral colors; fs scales every
+# text size, as the figures are saved 10 in wide but printed at text width
 fig <- list(dpi = 600, pt.coef = 3.2, pt.dot = 1.4,
-            lw.range = 0.6, lw.rule = 0.4, alpha.fill = 0.30, alpha.dot = 0.45)
-col.rule   <- "#333333"   # zero-reference lines / panel border
+            lw.range = 0.6, lw.rule = 0.4, alpha.fill = 0.30, alpha.dot = 0.45,
+            fs = 1.4)
+col.rule   <- "#333333"   # zero-reference lines / axis lines
 col.hollow <- "#ffffff"   # hollow-marker fill (outlier-excluded sample)
 col.shade  <- "#d3d3d3"   # shaded significance region
 
-# viridis purple/teal for the control / data comparison
-col.map  <- setNames(viridis(2, begin = 0.125, end = 0.625), c("control", "data"))
+# navy (cividis) / vermillion (Okabe-Ito) for the control / data comparison:
+# the two stay apart under color vision deficiency and in grayscale, and both
+# are dark enough to carry text
+col.map  <- setNames(c(viridis(1, begin = 0.08, option = "cividis"), "#D55E00"),
+                     c("control", "data"))
 
 # the names the paper gives the two arms, used in every figure legend and axis
 arm.labels <- c("control" = "Control group", "data" = "Data group")
@@ -374,7 +379,7 @@ signed.log <- function() {
     inverse   = function(x) sign(x) * (10^abs(x) - 1)
   )
 }
-y_breaks_log <- c(-64, -32, -16, -8, -4, -2, 0, 2, 4, 8, 16, 32, 64)
+y_breaks_log <- c(-64, -16, -4, -1, 0, 1, 4, 16, 64)
 y_limits_log <- c(-64, 64)
 
 # shared minimal ggplot theme for all figures
@@ -382,28 +387,33 @@ theme_md <- function() {
   theme_minimal() +
   theme(
     legend.position    = "bottom",
-    legend.background  = element_rect(fill = "#f6f6f6", color = "#e6e6e6",
-                                      linewidth = 0.2),
-    legend.text  = element_text(size = 9, color = "#666666"),
-    legend.title = element_text(size = 9, color = "#666666", face = "bold"),
+    legend.background  = element_blank(),
+    legend.text  = element_text(size = 9 * fig$fs, color = "black"),
+    legend.title = element_text(size = 9 * fig$fs, color = "black", face = "bold"),
 
-    axis.text.x  = element_text(size = 9),
-    axis.text.y  = element_text(size = 9),
-    axis.title.x = element_text(size = 10, margin = margin(t = 6)),
-    axis.title.y = element_text(size = 10, margin = margin(r = 6)),
+    axis.text.x  = element_text(size = 9 * fig$fs, color = "black"),
+    axis.text.y  = element_text(size = 9 * fig$fs, color = "black"),
+    axis.title.x = element_text(size = 10 * fig$fs, margin = margin(t = 6)),
+    axis.title.y = element_text(size = 10 * fig$fs, margin = margin(r = 6)),
 
-    panel.grid.major = element_line(color = "#e6e6e6", linewidth = 0.3),
-    panel.grid.minor = element_blank(),
-    panel.border     = element_rect(linewidth = 0.4, color = col.rule, fill = NA),
+    # open axes: axis lines and ticks, no grid and no panel border
+    panel.grid        = element_blank(),
+    panel.border      = element_blank(),
+    axis.line         = element_line(linewidth = 0.4, color = col.rule),
+    axis.ticks        = element_line(linewidth = 0.4, color = col.rule),
+    axis.ticks.length = unit(3, "pt"),
 
-    strip.text       = element_text(size = 10, face = "bold", color = col.rule),
-    strip.background = element_rect(fill = "#f0f0f0", color = col.rule,
-                                    linewidth = 0.4),
+    # panel labels: plain text starting at the y-axis; the row labels of a
+    # facet grid stay centered on their rows
+    strip.text       = element_text(size = 10 * fig$fs, color = col.rule,
+                                    hjust = 0, margin = margin(b = 6)),
+    strip.text.y     = element_text(hjust = 0.5, margin = margin(l = 6)),
+    strip.background = element_blank(),
 
-    plot.title          = element_text(size = 11, face = "bold",
+    plot.title          = element_text(size = 11 * fig$fs, face = "bold",
                                        margin = margin(b = 6)),
     plot.title.position = "plot",
-    plot.tag            = element_text(size = 11, face = "bold"),
+    plot.tag            = element_text(size = 11 * fig$fs, face = "bold"),
     plot.margin         = margin(l = 5, r = 5, t = 5, b = 5)
   )
 }
@@ -450,16 +460,16 @@ clean_slate <- function() {
 We will present these results for all RTs. To test robustness and assess the impact of removing low-quality and extreme cases, we will also report an additional set of descriptive results after excluding *(i)* research teams with low peer-rated analysis quality and *(ii)* statistical outliers.
 </div>
 
-**Results:** The left-hand subpanels in the figure below display the $z$-values obtained by each research team for each of the four hypotheses, sorted from lowest to highest (per hypothesis). The sample comprises all estimates by research teams who delivered proper results for all four hypotheses ($n$ = `r length(unique(df.rslts$tid))`). Error bars indicate 95% CIs, determined as $z \pm \Phi^{-1}(\frac{\alpha}{2})$. Hollow markers indicate estimates flagged as outliers (i.e., observations excluded in preregistered robustness analyses) as per the exclusion criteria detailed in the pre-analysis plan. The gray shaded regions indicate estimates that are statistically significant at the $\alpha$ = 5% level in either direction. The right-hand subpanels show the mean $z$-values by treatment condition; hollow markers carrying a cross depict means for the sample excluding outlying observations. Error bars around the means indicate approximate 95% CIs ($m \pm 1.96$): because the research teams' $z$-values are not independent, each group's mean $z$ is treated as a single standard-normal statistic ($se$ = 1) — the same convention as for the individual estimates in the left-hand subpanels. As these intervals replace the registered bootstrapped standard errors, they are **not preregistered** (see the deviation note in the [Primary hypothesis 1a-d](#primary-hypothesis-1a-d) section). Because the data exhibit substantial variation, the $y$-axes use a signed log scale.
+**Results:** The left-hand subpanels in the figure below display the $z$-values obtained by each research team for each of the four hypotheses, sorted from lowest to highest (per hypothesis). The sample comprises all estimates by research teams who delivered proper results for all four hypotheses ($n$ = `r length(unique(df.rslts$tid))`). Error bars indicate 95% CIs, determined as $z \pm \Phi^{-1}(\frac{\alpha}{2})$. Hollow markers indicate estimates flagged as outliers (i.e., observations excluded in preregistered robustness analyses) as per the exclusion criteria detailed in the pre-analysis plan. The gray shaded regions indicate estimates that are statistically significant at the $\alpha$ = 5% level in either direction; each region is labelled with its direction and with the share of the control group's (C) and the data group's (D) teams it contains. The right-hand subpanels show the mean $z$-values by treatment condition; hollow diamonds depict means for the sample excluding outlying observations. Error bars around the means indicate approximate 95% CIs ($m \pm 1.96$): because the research teams' $z$-values are not independent, each group's mean $z$ is treated as a single standard-normal statistic ($se$ = 1) — the same convention as for the individual estimates in the left-hand subpanels. As these intervals replace the registered bootstrapped standard errors, they are **not preregistered** (see the deviation note in the [Primary hypothesis 1a-d](#primary-hypothesis-1a-d) section). Because the data exhibit substantial variation, the $y$-axes use a signed log scale.
 
-```{r "fig: per-RT z-values", fig.height = 12, fig.width = 10}
+```{r "fig: per-RT z-values", fig.height = 12.5, fig.width = 10}
 
 # panel titles naming the hypothesis each panel tests
 hyp.titles <- c(
-  "h1" = "RT Hypothesis 1: support for gender equality",
-  "h2" = "RT Hypothesis 2: left-leaning political preferences",
-  "h3" = "RT Hypothesis 3: gender equality in the household",
-  "h4" = "RT Hypothesis 4: larger effect for men than for women")
+  "h1" = "RT Hypothesis 1: Support for gender equality",
+  "h2" = "RT Hypothesis 2: Left-leaning political preferences",
+  "h3" = "RT Hypothesis 3: Gender equality in the household",
+  "h4" = "RT Hypothesis 4: Larger effect for men")
 
 # augment df.rslts with 95% CIs, significance flags, and a combined outlier flag
 df <- df.rslts %>%
@@ -493,6 +503,32 @@ hyp.panel <- function(hypothesis) {
     summarise(xmin = min(x_num) - 0.66, xmax = max(x_num) + 0.66,
               .groups = "drop")
 
+  # label of each shaded region, written in the empty area next to it: above
+  # the estimates for the hypothesized direction, below them for the opposite
+  band.lab <- sig.estm %>%
+    mutate(pos   = significance == "significantly positive",
+           x     = ifelse(pos, xmin - 1, xmax + 1),
+           hj    = ifelse(pos, 1, 0),
+           y     = ifelse(pos, 40, -13),
+           label = ifelse(pos, 'italic(p) < 0.05*", hypothesized direction"',
+                               'italic(p) < 0.05*", opposite direction"'))
+
+  # share of each condition's teams in each shaded region, in the condition's
+  # color; the two shares sit side by side (control first) under the label
+  band.shr <- df.sub %>%
+    group_by(group) %>%
+    summarise(`significantly negative` = mean(significance == "significantly negative"),
+              `significantly positive` = mean(significance == "significantly positive"),
+              .groups = "drop") %>%
+    pivot_longer(-group, names_to = "significance", values_to = "share") %>%
+    inner_join(band.lab %>% select(significance, pos, x, hj), by = "significance") %>%
+    mutate(label = sprintf("%s %.0f%%", ifelse(group == "control", "C", "D"),
+                           100 * share),
+           x     = x + case_when( pos & group == "control" ~ -10,
+                                 !pos & group == "data"    ~  10,
+                                 TRUE                      ~   0),
+           y     = ifelse(pos, 13, -40))
+
   # group means with approximate 95% CIs (mean ± 1.96, se = 1), mirroring
   # pooled.test(); non-preregistered -- see the Primary 1a-d deviation note
   grp.means <- function(d) {
@@ -520,72 +556,98 @@ hyp.panel <- function(hypothesis) {
               ymin = -Inf, ymax = Inf, alpha = 0.4,
               inherit.aes = FALSE) +
     geom_hline(yintercept = 0, color = col.rule) +
-    geom_linerange(aes(ymin = ci.lb, ymax = ci.ub),
+    geom_linerange(aes(ymin = ci.lb, ymax = ci.ub, linetype = "ci"),
                    linewidth = 0.5, alpha = 0.7) +
     geom_point(aes(shape = outl), fill = col.hollow, size = 2.0, stroke = 0.7) +
+    geom_text(data = band.lab, aes(x = x, y = y, label = label, hjust = hj),
+              parse = TRUE, size = 2.7 * fig$fs, color = col.rule,
+              inherit.aes = FALSE) +
+    geom_text(data = band.shr,
+              aes(x = x, y = y, label = label, color = group, hjust = hj),
+              size = 2.7 * fig$fs, fontface = "bold",
+              inherit.aes = FALSE, show.legend = FALSE) +
 
     # only the outlier key is shown: the solid marker is the default case and
-    # needs no entry, which keeps the collected legend to four entries
+    # needs no entry
     scale_shape_manual(values = c("no" = 16, "yes" = 21),
                        breaks = "yes",
-                       labels = "flagged as outlier",
+                       labels = "Flagged outlier",
                        name   = NULL) +
+    scale_linetype_manual(values = c("ci" = "solid"),
+                          labels = expression(italic(z) %+-% 1.96),
+                          name   = NULL) +
     scale_fill_manual(values = c("sig" = col.shade),
-                      labels = expression(italic(p) < 0.05 ~ "(either direction)"),
+                      labels = expression("RTs with " * italic(p) < 0.05),
                       name   = NULL) +
-    scale_color_manual(values = col.map, labels = arm.labels, name = NULL) +
-    guides(fill  = guide_legend(order = 3, override.aes = list(alpha = 0.4)),
-           shape = guide_legend(order = 2),
-           color = guide_legend(order = 1)) +
+    scale_color_manual(values = col.map, name = NULL,
+                       labels = paste(arm.labels, c("(C)", "(D)"))) +
+    guides(color    = guide_legend(order = 1, nrow = 2,
+                                   override.aes = list(linetype = 0, shape = 16)),
+           shape    = guide_legend(order = 2,
+                                   override.aes = list(color = "#666666")),
+           linetype = guide_legend(order = 3,
+                                   override.aes = list(color = "#666666", alpha = 1)),
+           fill     = guide_legend(order = 5, override.aes = list(alpha = 0.4))) +
     scale_y_continuous(trans = signed.log(), breaks = y_breaks_log,
                        labels = y_breaks_log, limits = y_limits_log) +
-    scale_x_discrete(expand = expansion(mult = c(0.01, 0.01))) +
+    # "Research Team" is written as the single axis label, at the middle
+    # team, so that it sits directly under the panel, level with the C / D
+    # labels of the means panel
+    scale_x_discrete(breaks = levels(df.sub$order)[ceiling(nlevels(df.sub$order) / 2)],
+                     labels = "Research Team",
+                     expand = expansion(mult = c(0.01, 0.01))) +
 
-    labs(x = "Research Team",
-         y = expression(italic(z)*"-value  (signed log scale)")) +
+    labs(x = NULL,
+         y = expression(italic(z) * " (signed log scale)")) +
     ggtitle(hyp.titles[[hypothesis]]) +
 
     theme_md() +
     theme(
-      axis.text.x          = element_blank(),
+      axis.text.x          = element_text(size = 10 * fig$fs, color = "black"),
       axis.ticks.x         = element_blank(),
       panel.grid.major.x   = element_blank(),
-      plot.title           = element_text(size = 11, face = "bold",
-                                          margin = margin(l = 32, b = 6))
+      plot.title.position  = "panel",
+      plot.title           = element_text(size = 11 * fig$fs, face = "plain",
+                                          margin = margin(b = 6))
     )
 
 
   panel.right <-
     ggplot(means.sub,
            aes(x = as.numeric(factor(group)) + offset, y = mean,
-               color = group, fill = sample)) +
+               color = group)) +
     geom_hline(yintercept = 0, color = col.rule) +
     geom_linerange(aes(ymin = ci.lb, ymax = ci.ub),
                    linewidth = 0.5, alpha = 0.7) +
-    geom_point(aes(shape = sample), size = fig$pt.coef, stroke = 0.7) +
 
-    # a thin cross inside the hollow means, so that they are not read as the
-    # outlier-flagged estimates that the hollow markers denote on the left
-    geom_point(data = means.sub %>% filter(sample == "fltr"),
-               shape = 4, size = 1.5, stroke = 0.5, show.legend = FALSE) +
+    # a hollow diamond for the outlier-excluded means, so that they are not
+    # read as the outlier-flagged estimates that the hollow circles denote on
+    # the left
+    geom_point(aes(shape = sample), fill = col.hollow,
+               size = fig$pt.coef, stroke = 0.7) +
 
-    scale_shape_manual(values = c("full" = 16, "fltr" = 21), guide = "none") +
-    scale_fill_manual(values = c("full" = NA, "fltr" = col.hollow), guide = "none") +
+    scale_shape_manual(values = c("full" = 16, "fltr" = 23),
+                       labels = c("full" = "Mean, full sample",
+                                  "fltr" = "Mean, excl. outliers"),
+                       name   = NULL) +
     scale_color_manual(values = col.map, guide = "none") +
-    scale_x_continuous(breaks = c(1, 2), expand = expansion(mult = 0.33)) +
-    scale_y_continuous(position = "right", trans = signed.log(),
-                       breaks = y_breaks_log, labels = y_breaks_log,
-                       limits = y_limits_log) +
-    labs(x = "Mean", y = NULL) +
+    guides(shape = guide_legend(order = 4, nrow = 2,
+                                override.aes = list(color = "#666666"))) +
+    scale_x_continuous(breaks = c(1, 2), labels = c("C", "D"),
+                       expand = expansion(mult = 0.33)) +
+    scale_y_continuous(trans = signed.log(), breaks = y_breaks_log,
+                       labels = NULL, limits = y_limits_log) +
+    labs(x = NULL, y = NULL) +
+    ggtitle("Means") +
 
     theme_md() +
     theme(
-      axis.text.x        = element_blank(),
-      axis.ticks.x       = element_blank(),
-      axis.text.y        = element_text(size = 9, hjust = 0),
-      axis.ticks.y       = element_blank(),
-      panel.grid.major.x = element_blank(),
-      panel.grid.minor.x = element_blank()
+      axis.ticks.y        = element_blank(),
+      panel.grid.major.x  = element_blank(),
+      panel.grid.minor.x  = element_blank(),
+      plot.title.position = "panel",
+      plot.title          = element_text(size = 11 * fig$fs, face = "plain",
+                                         margin = margin(b = 6))
     )
 
   list(panel.left, panel.right)
@@ -595,26 +657,23 @@ hyp.panel <- function(hypothesis) {
 # the eight subpanels are laid out as one flat 4 x 2 grid rather than as four
 # nested two-panel rows: guide collection only reaches a single nesting level,
 # and a flat grid therefore yields one legend for the whole figure instead of
-# one per row. The panels carry identical guides, so the collected legend has
-# four entries; legend.background is cleared so that they share one shaded box
-# rather than getting one box per aesthetic.
+# one per row. The panels of each column carry identical guides, so each key
+# appears once in the collected legend; legend.background is cleared, so the
+# keys of the different aesthetics are not boxed one by one.
 plot <- wrap_plots(do.call(c, lapply(c("h1", "h2", "h3", "h4"), hyp.panel)),
-                   ncol = 2, widths = c(11, 1), heights = rep(1, 4),
+                   ncol = 2, widths = c(11, 1.3), heights = rep(1, 4),
                    guides = "collect") &
   theme(
     legend.position       = "bottom",
     legend.direction      = "horizontal",
     legend.box            = "horizontal",
     legend.background     = element_blank(),
-    legend.box.background = element_rect(fill = "#f6f6f6", color = "#e6e6e6",
-                                         linewidth = 0.2),
-    legend.box.spacing    = unit(14, "pt"),
-    legend.box.margin     = margin(t = 3, r = 8, b = 3, l = 8),
+    legend.box.spacing    = unit(10, "pt"),
     legend.margin         = margin(t = 0, r = 4, b = 0, l = 4)
   )
 
 print(plot)
-save_fig(plot, "figure_2", width = 10, height = 12)
+save_fig(plot, "figure_2", width = 10, height = 12.5)
 
 clean_slate()
 
@@ -1091,11 +1150,12 @@ ttest_proc("effort") %>% ttest_table()
 ### Joint visualization of Secondary 4-6
 <!-- ----------------------------------------------------------------------- -->
 
-The figure below summarizes the per-RT distributions of the three process indicators by treatment condition. Each panel shows a box plot for each condition — the median and the quartiles, with whiskers extending to the most extreme observation within 1.5 interquartile ranges of the quartiles and any observation beyond them drawn individually — and, beside it, the group mean with its 95% confidence interval. Lower values for all three indicators are consistent with the preregistered direction of effect. Every statistic uses all research teams, including the two reporting more than 600 hours (one per condition); in the *hours worked* panel those two lie outside the axis, as the panel annotation records.
+The figure below summarizes the per-RT distributions of the three process indicators by treatment condition. Each panel shows a box plot for each condition — the median and the quartiles, with whiskers extending to the most extreme observation within 1.5 interquartile ranges of the quartiles and any observation beyond them drawn individually — and, beside it, the group mean with its 95% confidence interval. Lower values for all three indicators are consistent with the preregistered direction of effect. Every statistic uses all research teams, including the two reporting more than 600 hours (one per condition); the *hours worked* panel has a logarithmic axis, so those two are shown, while all statistics are computed on the untransformed hours.
 
-```{r "fig: secondary 4-6", fig.height = 4, fig.width = 10}
+```{r "fig: secondary 4-6", fig.height = 4.8, fig.width = 10}
 
 lbl.hrs <- "Hours worked (Stages 1+2)"
+lbl.eff <- "Effort (self-rated, 0-10)"
 
 proc.long <- df.proc %>%
   select(tid, group, rprd_itrt, hours_spent, effort) %>%
@@ -1103,12 +1163,19 @@ proc.long <- df.proc %>%
                names_to = "var", values_to = "val") %>%
   mutate(var = factor(var,
     levels = c("rprd_itrt", "hours_spent", "effort"),
-    labels = c("Reproducibility iterations", lbl.hrs, "Effort")),
+    labels = c("Reproducibility iterations", lbl.hrs, lbl.eff)),
     xg = as.numeric(group)) %>%
-  filter(!is.na(val))
+  filter(!is.na(val)) %>%
+
+  # observations beyond the whiskers, flagged here and drawn as a layer of
+  # their own, so that they get a legend entry
+  group_by(var, group) %>%
+  mutate(outl = val < quantile(val, 0.25) - 1.5 * IQR(val) |
+                val > quantile(val, 0.75) + 1.5 * IQR(val)) %>%
+  ungroup()
 
 # group means with their 95% t-intervals; like the box plots, these use every
-# team, including the two above 600 hours that fall outside the hours axis
+# team, including the two above 600 hours
 means <- proc.long %>%
   group_by(var, group) %>%
   summarise(m = mean(val), s = sd(val), n = n(), xg = first(xg),
@@ -1116,63 +1183,89 @@ means <- proc.long %>%
   mutate(ci.lb = m - qt(0.975, n - 1) * s / sqrt(n),
          ci.ub = m + qt(0.975, n - 1) * s / sqrt(n))
 
-# one single-faceted panel per indicator, so each keeps the bordered strip
-# header (theme_md) yet gets an independent y-axis; the shared expansion keeps
+# one single-faceted panel per indicator, so each keeps the strip header
+# (theme_md) yet gets an independent y-axis; the shared expansion keeps
 # the within-panel padding consistent across the three panels. The box plot
 # sits left of the group's tick and the mean with its interval right of it.
 # Iterations and effort are integer-valued, so their axes are ticked at every
 # integer; observations beyond the whiskers are hollow, which distinguishes
-# them from the solid mean markers.
-panel <- function(v, brks, lims, note = NULL) {
+# them from the solid mean markers. The group sizes are written under the
+# group names. With log = TRUE the axis is logarithmic, while every statistic
+# is still computed on the untransformed values. `legend` keeps the panel's
+# legend, which is set for one panel only and collected below the composite.
+panel <- function(v, ylab, brks, lims, log = FALSE, legend = FALSE) {
   g <- ggplot() +
     geom_boxplot(data = proc.long %>% filter(var == v),
                  aes(x = xg - 0.15, y = val, group = group,
-                     fill = group, color = group),
+                     fill = group, color = group, linetype = "box"),
                  width = 0.26, alpha = 0.25, linewidth = 0.5,
-                 outlier.shape = 21, outlier.size = 1.2,
-                 outlier.fill = "white", outlier.stroke = 0.5,
-                 outlier.alpha = 1) +
+                 staplewidth = 0.5, outlier.shape = NA) +
+    geom_point(data = proc.long %>% filter(var == v, outl),
+               aes(x = xg - 0.15, y = val, color = group, shape = "outl"),
+               fill = "white", size = 2, stroke = 0.7) +
     geom_linerange(data = means %>% filter(var == v),
                    aes(x = xg + 0.15, ymin = ci.lb, ymax = ci.ub, color = group),
                    linewidth = fig$lw.range) +
     geom_point(data = means %>% filter(var == v),
-               aes(x = xg + 0.15, y = m, color = group), size = 2.6)
+               aes(x = xg + 0.15, y = m, color = group, shape = "mean"),
+               size = 2.6) +
 
-  if (!is.null(note)) {
-    g <- g + annotate("text", x = 1.5, y = lims[2], label = note,
-                      vjust = 1.1, size = 2.5, color = "grey40",
-                      fontface = "italic", lineheight = 0.95)
-  }
-
-  g +
     facet_wrap(~ var) +
     scale_color_manual(values = col.map, guide = "none") +
     scale_fill_manual(values  = col.map, guide = "none") +
-    scale_x_continuous(breaks = c(1, 2), labels = unname(arm.labels),
+
+    # one neutral key for the box (the conditions are named on the x-axis),
+    # and one each for the mean and the observations beyond the whiskers
+    scale_linetype_manual(values = c("box" = "solid"),
+                          labels = "Box = IQR, line = median",
+                          name   = NULL) +
+    scale_shape_manual(values = c("mean" = 16, "outl" = 21),
+                       limits = c("mean", "outl"),
+                       labels = c("Mean ± 95% CI", "Outlier (> 1.5 × IQR)"),
+                       name   = NULL) +
+    guides(linetype = guide_legend(order = 1,
+                                   override.aes = list(color = col.rule,
+                                                       fill  = "#666666")),
+           shape    = guide_legend(order = 2,
+                                   override.aes = list(color = col.rule,
+                                                       size  = 2.6))) +
+    scale_x_continuous(breaks = c(1, 2),
+                       labels = sprintf("%s\n(n=%d)", c("Control", "Data"),
+                                        means$n[means$var == v]),
                        limits = c(0.45, 2.55)) +
-    scale_y_continuous(breaks = brks, limits = lims,
-                       expand = expansion(mult = c(0.05, 0.05)),
-                       oob = scales::oob_keep) +
-    labs(x = NULL, y = NULL) +
+    labs(x = NULL, y = ylab) +
     theme_md() +
-    theme(legend.position = "none",
-          plot.margin = margin(l = 8, r = 8, t = 5, b = 5))
+    theme(legend.position = if (legend) "bottom" else "none",
+          legend.box      = "horizontal",
+          plot.margin     = margin(l = 8, r = 8, t = 5, b = 5))
+
+  if (log) {
+    # minor ticks at 2, 3, ..., 9 times each power of ten mark the axis as
+    # logarithmic
+    minor <- setdiff(rep(1:9, 4) * 10^rep(0:3, each = 9), brks)
+    g +
+      scale_y_continuous(breaks = brks,
+                         minor_breaks = minor[minor >= lims[1] & minor <= lims[2]],
+                         guide = guide_axis(minor.ticks = TRUE)) +
+      coord_transform(y = "log10", ylim = lims) +
+      theme(axis.minor.ticks.length.y = unit(1.5, "pt"))
+  } else {
+    g +
+      scale_y_continuous(breaks = brks, limits = lims,
+                         expand = expansion(mult = c(0.05, 0.05)),
+                         oob = scales::oob_keep)
+  }
 }
 
-# the two teams held off the hours axis, named in the panel
-off <- sort(df.proc$hours_spent[!is.na(df.proc$hours_spent) &
-                                df.proc$hours_spent > 600])
-note.hrs <- sprintf(
-  "%d teams above 600 h (%s) are off scale;\nboth are included in the boxes, means and intervals",
-  length(off), paste(off, collapse = " and "))
-
-p <- panel("Reproducibility iterations", 1:7,               c(1, 7)) +
-     panel(lbl.hrs,                      c(0, 60, 120, 180), c(0, 180), note.hrs) +
-     panel("Effort",                     1:10,              c(1, 10)) +
-     plot_layout(nrow = 1)
+p <- panel("Reproducibility iterations", "Iterations to reproducibility",
+           1:7, c(1, 7), legend = TRUE) +
+     panel(lbl.hrs, "Hours", c(10, 100, 1000), c(5.5, 1300), log = TRUE) +
+     panel(lbl.eff, "Effort rating", 1:10, c(1, 10)) +
+     plot_layout(nrow = 1, guides = "collect") +
+     plot_annotation(theme = theme(legend.position = "bottom"))
 
 print(p)
-save_fig(p, "figure_3", width = 10, height = 4)
+save_fig(p, "figure_3", width = 10, height = 4.8)
 
 clean_slate()
 
@@ -1186,11 +1279,19 @@ clean_slate()
 **Summary of the preregistered analyses (see [§3.2.4](https://osf.io/cny7d/overview){.uri} for details):** The RT idiosyncrasy index $I_i$ is higher in the data group than in the control group. We test this hypothesis with an independent-samples $t$-test (equal variances) on the variable "RT idiosyncrasy index", with one observation per RT. We hypothesize a larger mean in the data group.
 </div>
 
-**Results:** The independent-samples $t$-test indicates that the mean RT idiosyncrasy index is $m_{\text{data}}$ = `r round(mean(df.proc$indx_rt[df.proc$group == "data"], na.rm = TRUE), 3)` in the data group and $m_{\text{control}}$ = `r round(mean(df.proc$indx_rt[df.proc$group == "control"], na.rm = TRUE), 3)` in the control group ($t$ = `r round(ttest_proc("indx_rt")$t_stat, 2)`, $p$ = `r fmt_p(ttest_proc("indx_rt")$p)`). The figure below visualizes the per-RT distribution of the RT-level index by treatment condition (top), with the group means annotated, and the per-(RT × hypothesis) distribution of the per-hypothesis idiosyncrasy index $I_{i,h}$ by treatment condition for each of the four hypotheses (bottom). The solid vertical line marks 0.5, the value the index takes in expectation for an analysis chosen without reference to the observed 5%-sample; it is an approximate benchmark rather than one attained by construction, and no test against it is reported, as the pre-analysis plan does not specify one. The dashed lines mark the group means, labelled with their values.
+**Results:** The independent-samples $t$-test indicates that the mean RT idiosyncrasy index is $m_{\text{data}}$ = `r round(mean(df.proc$indx_rt[df.proc$group == "data"], na.rm = TRUE), 3)` in the data group and $m_{\text{control}}$ = `r round(mean(df.proc$indx_rt[df.proc$group == "control"], na.rm = TRUE), 3)` in the control group ($t$ = `r round(ttest_proc("indx_rt")$t_stat, 2)`, $p$ = `r fmt_p(ttest_proc("indx_rt")$p)`). The figure below visualizes, as empirical cumulative distributions, the per-RT distribution of the RT-level index by treatment condition (top), with the group means annotated, and the per-(RT × hypothesis) distribution of the per-hypothesis idiosyncrasy index $I_{i,h}$ by treatment condition for each of the four hypotheses (bottom). The dotted diagonal marks the uniform distribution on the unit interval, which the index follows for an analysis chosen without reference to the observed 5%-sample; it is an approximate benchmark rather than one attained by construction, and no test against it is reported, as the pre-analysis plan does not specify one. The dashed lines mark the group means, labelled with their values.
 
-```{r "fig: secondary 7", fig.height = 6, fig.width = 10}
+```{r "fig: secondary 7", fig.height = 7, fig.width = 10}
 
-# top panel: density of the RT-level idiosyncrasy index (df.proc$indx_rt)
+# the two reference lines share one legend: the uniform benchmark (dotted
+# diagonal) and the group means (dashed)
+unif       <- tibble(x = 0, y = 0, xend = 1, yend = 1)
+lty.values <- c("unif" = "dotted", "mean" = "dashed")
+lty.labels <- c("unif" = "Uniform[0,1] benchmark",
+                "mean" = "Group mean (value shown)")
+
+# top panel: cumulative distribution of the RT-level idiosyncrasy index
+# (df.proc$indx_rt)
 # the two means can lie very close together, so each label is written on the
 # side of its own line that faces away from the other, and the two are set at
 # slightly different heights
@@ -1207,26 +1308,36 @@ means.rt <- df.proc %>%
 
 top <-
   ggplot(df.proc %>% filter(!is.na(indx_rt)),
-         aes(x = indx_rt, color = group, fill = group)) +
-  # 0.5 = the index's expected value absent any idiosyncrasy (PAP §2.1)
-  geom_vline(xintercept = 0.5, color = col.rule, linewidth = 0.4) +
-  # the index is confined to the unit interval, so the density is estimated
-  # with reflection at 0 and 1 rather than letting the Gaussian kernel put
-  # mass outside the support and clipping it at the panel edge
-  geom_density(alpha = 0.25, linewidth = 0.6, bounds = c(0, 1)) +
-  geom_vline(data = means.rt, aes(xintercept = m, color = group),
-             linewidth = 0.7, linetype = "dashed") +
+         aes(x = indx_rt, color = group)) +
+  # absent any idiosyncrasy the index is uniform on the unit interval
+  # (PAP §2.1), so its cumulative distribution is the diagonal
+  geom_segment(data = unif,
+               aes(x = x, y = y, xend = xend, yend = yend, linetype = "unif"),
+               color = col.rule, linewidth = 0.4, inherit.aes = FALSE,
+               key_glyph = "path") +
+  stat_ecdf(geom = "step", linewidth = 0.7, pad = TRUE, key_glyph = "path") +
+  geom_vline(data = means.rt,
+             aes(xintercept = m, color = group, linetype = "mean"),
+             linewidth = 0.7, key_glyph = "path",
+             show.legend = c(colour = FALSE, linetype = TRUE)) +
   geom_text(data = means.rt,
             aes(x = m, color = group, label = sprintf("%.3f", m),
                 vjust = vj, hjust = hj),
-            y = Inf, size = 2.9, show.legend = FALSE) +
+            y = Inf, size = 2.9 * fig$fs, show.legend = FALSE) +
   scale_color_manual(values = col.map, labels = arm.labels, name = NULL) +
-  scale_fill_manual(values  = col.map, labels = arm.labels, name = NULL) +
-  scale_x_continuous(limits = c(0, 1)) +
-  labs(x = "RT idiosyncrasy index", y = "Density") +
+  scale_linetype_manual(values = lty.values, breaks = names(lty.labels),
+                        labels = lty.labels, name = NULL) +
+  guides(color    = guide_legend(order = 1, override.aes = list(linewidth = 1)),
+         linetype = guide_legend(order = 2,
+                                 override.aes = list(color = "#666666"))) +
+  # the limits are set on the coordinate system, so that the padded ends of
+  # the step function (at -Inf and Inf) are clipped rather than dropped
+  coord_cartesian(xlim = c(0, 1), ylim = c(0, 1)) +
+  labs(x = "RT idiosyncrasy index", y = "Cumulative share of RTs") +
   theme_md()
 
-# bottom row: per-hypothesis density of the per-(RT × hyp) index (df.rslts$indx)
+# bottom row: per-hypothesis cumulative distribution of the per-(RT × hyp)
+# index (df.rslts$indx)
 hyp.lab <- function(h) factor(h, levels = paste0("h", 1:4),
                               labels = hyp_label(paste0("h", 1:4)))
 
@@ -1241,30 +1352,35 @@ means.hyp <- df.rslts %>%
 
 bot <-
   ggplot(df.rslts %>% filter(!is.na(indx)) %>% mutate(hyp = hyp.lab(hyp)),
-         aes(x = indx, color = group, fill = group)) +
-  geom_vline(xintercept = 0.5, color = col.rule, linewidth = 0.4) +
-  geom_density(alpha = 0.25, linewidth = 0.5, bounds = c(0, 1)) +
-  geom_vline(data = means.hyp, aes(xintercept = m, color = group),
-             linewidth = 0.6, linetype = "dashed") +
+         aes(x = indx, color = group)) +
+  geom_segment(data = unif,
+               aes(x = x, y = y, xend = xend, yend = yend, linetype = "unif"),
+               color = col.rule, linewidth = 0.4, inherit.aes = FALSE) +
+  stat_ecdf(geom = "step", linewidth = 0.6, pad = TRUE) +
+  geom_vline(data = means.hyp,
+             aes(xintercept = m, color = group, linetype = "mean"),
+             linewidth = 0.6) +
   geom_text(data = means.hyp,
             aes(x = m, color = group, label = sprintf("%.3f", m),
                 vjust = vj, hjust = hj),
-            y = Inf, size = 2.5, show.legend = FALSE) +
+            y = Inf, size = 2.5 * fig$fs, show.legend = FALSE) +
   facet_wrap(~ hyp, nrow = 1) +
   scale_color_manual(values = col.map, guide = "none") +
-  scale_fill_manual(values  = col.map, guide = "none") +
-  scale_x_continuous(limits = c(0, 1)) +
-  labs(x = "Per-hypothesis idiosyncrasy index", y = "Density") +
-  theme_md()
+  scale_linetype_manual(values = lty.values, guide = "none") +
+  scale_x_continuous(breaks = c(0, 0.5, 1)) +
+  coord_cartesian(xlim = c(0, 1), ylim = c(0, 1)) +
+  labs(x = "Per-hypothesis idiosyncrasy index", y = "Cumulative share of RTs") +
+  theme_md() +
+  theme(panel.spacing.x = unit(14, "pt"))
 
 # collect the (top panel's) legend below the composite rather than letting it
 # render between the two rows
 combined <- (top / bot) +
   plot_layout(heights = c(1.1, 1), guides = "collect") &
-  theme(legend.position = "bottom")
+  theme(legend.position = "bottom", legend.box = "horizontal")
 
 print(combined)
-save_fig(combined, "figure_4", width = 10, height = 6)
+save_fig(combined, "figure_4", width = 10, height = 7)
 
 clean_slate()
 

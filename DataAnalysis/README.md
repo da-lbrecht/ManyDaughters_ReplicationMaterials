@@ -118,7 +118,7 @@ Once the package snapshot is in place, the whole pipeline takes about two minute
 | Step | Writes |
 |---|---|
 | `01` | `data/proc/_env.RData` (the image 02–04 load), one `.rds` + `.csv` per frame, `data/proc/_codebook.md`, `out/01_data_processing.html` |
-| `02` | `out/02_summary_stats.html`, `out/figures/figure_A1.{png,pdf}` |
+| `02` | `out/02_summary_stats.html`, `out/figures/figure_{C1,C2}.{png,pdf}` |
 | `03` | `out/03_preregistered_analyses.html`, `out/figures/figure_{2,3,4}.{png,pdf}` |
 | `04` | `out/04_belief_payments.html`, `out/belief_payments.csv` |
 

@@ -17,3 +17,6 @@ This top-level README provides a brief guide to the repository. Detailed documen
 | [`Communications`](Communications/) | Project recruitment and standardized communication materials. |
 | [`ProjectWebsite`](ProjectWebsite/) | Archived snapshot of the project website. |
 
+## Zenodo publication
+
+Instructions for creating an LFS-complete ZIP for publication on Zenodo are provided in [`ZENODO_WORKFLOW.md`](ZENODO_WORKFLOW.md).
